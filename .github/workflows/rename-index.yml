@@ -1,0 +1,17 @@
+name: Rinomina index.html
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rinomina il file in index.html
+        run: |
+          git mv studio-d-arte-max-sito.html index.html
+          git config user.name "studioartemax"
+          git config user.email "studioartemax@users.noreply.github.com"
+          git commit -m "Rinomina studio-d-arte-max-sito.html in index.html"
+          git push
