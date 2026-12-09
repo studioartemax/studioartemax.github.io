@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://studioartemax.github.io/sitemap.xml
