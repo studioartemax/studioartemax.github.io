@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Tetris - Il Gioco — studiodartemax</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#0b0e1a; --panel:#141830; --panel2:#1b2040; --line:#2e3468;
+        --ink:#eef0ff; --dim:#9aa3d0; --accent:#ffd23f; --accent2:#3fd0ff;
+        --danger:#ff5470;
+      }
+      html,body{ margin:0; background:var(--bg); color:var(--ink);
+        font-family:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+      body{
+        background:
+          radial-gradient(900px 500px at 50% -10%, #1c2250 0%, transparent 60%),
+          var(--bg);
+        min-height:100vh;
+      }
+      .wrap{ max-width:1060px; margin:0 auto; padding:20px 16px 48px; }
+      header.top{ text-align:center; padding:10px 0 4px; }
+      .brand{ font-size:.8rem; letter-spacing:.35em; color:var(--accent2); text-transform:uppercase; }
+      h1.game-title{
+        font-family:"Press Start 2P", monospace; font-size:clamp(2rem, 8vw, 3.4rem);
+        margin:.35em 0 .15em; line-height:1.15; color:#fff;
+        text-shadow:0 4px 0 #b3122e, 0 8px 24px rgba(0,0,0,.6);
+      }
+      h1.game-title .t{ color:#ff5470; } h1.game-title .e{ color:#ffb03f; }
+      h1.game-title .r{ color:#ffd23f; } h1.game-title .i{ color:#59d977; }
+      h1.game-title .s{ color:#3fd0ff; }
+      .tagline{ color:var(--dim); font-size:.95rem; margin:0 0 6px; }
+      .tagline a{ color:var(--accent); }
+      /* ---------- game layout ---------- */
+      .stage{
+        display:flex; gap:18px; justify-content:center; align-items:flex-start;
+        margin-top:18px; flex-wrap:wrap;
+      }
+      .board-frame{
+        position:relative; background:var(--panel); border:3px solid var(--line);
+        border-radius:14px; padding:10px; box-shadow:0 18px 50px rgba(0,0,0,.5);
+      }
+      canvas#board{ display:block; width:min(300px, 78vw); height:auto; background:#07081a; border-radius:6px; }
+      .overlay{
+        position:absolute; inset:10px; border-radius:6px;
+        background:rgba(5,6,20,.88); display:flex; flex-direction:column;
+        align-items:center; justify-content:center; text-align:center; gap:14px; padding:18px;
+      }
+      .overlay[hidden]{ display:none; }
+      .overlay h2{ font-family:"Press Start 2P", monospace; font-size:1.05rem; margin:0; line-height:1.6; }
+      .overlay p{ margin:0; color:var(--dim); font-size:.9rem; line-height:1.55; }
+      .overlay .big-score{ font-family:"Press Start 2P", monospace; color:var(--accent); font-size:1rem; }
+      .side{ display:flex; flex-direction:column; gap:12px; width:190px; }
+      .box{
+        background:var(--panel); border:2px solid var(--line); border-radius:12px; padding:12px 14px;
+      }
+      .box h3{ margin:0 0 8px; font-size:.72rem; letter-spacing:.25em; color:var(--dim); text-transform:uppercase; font-weight:600; }
+      .box .val{ font-family:"Press Start 2P", monospace; font-size:1.05rem; color:#fff; }
+      .box .val.gold{ color:var(--accent); }
+      canvas#next{ display:block; margin:2px auto 0; width:120px; height:auto; }
+      .controls{ display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; justify-content:center; }
+      button{
+        font-family:inherit; font-weight:600; cursor:pointer; border-radius:10px;
+        border:2px solid var(--line); background:var(--panel2); color:var(--ink);
+        padding:10px 16px; font-size:.9rem; min-height:44px;
+      }
+      button:hover{ border-color:var(--accent2); }
+      button:focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+      button.primary{ background:var(--accent); border-color:var(--accent); color:#191204; font-family:"Press Start 2P", monospace; font-size:.8rem; padding:12px 22px; }
+      button.primary:hover{ background:#ffdd66; }
+      button.on{ border-color:var(--accent); color:var(--accent); }
+      /* touch pad */
+      .pad{
+        display:none; margin:16px auto 0; max-width:340px;
+        grid-template-columns:repeat(4, 1fr); gap:8px;
+      }
+      .pad button{ font-size:1.25rem; padding:12px 0; min-height:56px; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+      @media (hover:none), (max-width:640px){ .pad{ display:grid; } }
+      .keys-help{ text-align:center; color:var(--dim); font-size:.85rem; margin-top:14px; line-height:1.7; }
+      kbd{ background:var(--panel2); border:1px solid var(--line); border-bottom-width:3px; border-radius:5px; padding:1px 7px; font-family:inherit; font-size:.8rem; color:#fff; }
+      /* ---------- sections ---------- */
+      section.block{ margin-top:44px; }
+      section.block > h2{
+        font-family:"Press Start 2P", monospace; font-size:1rem; line-height:1.6; margin:0 0 6px; color:#fff;
+      }
+      section.block > p{ color:var(--dim); line-height:1.65; margin:0 0 14px; max-width:70ch; }
+      .howto{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; }
+      .howto .box p{ margin:0; color:var(--dim); line-height:1.6; font-size:.92rem; }
+      .howto .box p strong{ color:var(--ink); }
+      .code-head{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+      .code-head .spacer{ flex:1; }
+      .copied{ color:#59d977; font-size:.85rem; min-height:1em; }
+      pre.code{
+        background:#05060f; border:2px solid var(--line); border-radius:12px;
+        padding:16px; overflow-x:auto; font-size:.78rem; line-height:1.55; color:#c9f7c9;
+        max-height:480px; overflow-y:auto; margin:0;
+      }
+      pre.code.asm{ color:#bfe3ff; }
+      footer{
+        margin-top:52px; text-align:center; color:var(--dim); font-size:.9rem; line-height:1.9;
+        border-top:2px solid var(--line); padding-top:22px;
+      }
+      footer a{ color:var(--accent); }
+      footer .ciccio{ color:var(--ink); }
+      /* ---------- telefoni: gioco e comandi in un'unica schermata ---------- */
+      @media (max-width:640px){
+        .wrap{ padding:10px 10px 28px; }
+        header.top{ padding:2px 0 0; }
+        .brand{ font-size:.62rem; letter-spacing:.25em; }
+        h1.game-title{ font-size:1.45rem; margin:.2em 0 .1em; }
+        .tagline{ font-size:.78rem; line-height:1.45; margin:0; }
+        .stage{ flex-direction:column; flex-wrap:nowrap; align-items:center; gap:8px; margin-top:10px; }
+        .board-frame{ padding:6px; border-width:2px; }
+        /* l'altezza del campo è il doppio della larghezza: la larghezza è
+           limitata anche dall'altezza dello schermo (dvh), così campo,
+           statistiche e pulsanti touch stanno insieme senza scorrere */
+        canvas#board{ width:min(60vw, 29dvh, 300px); }
+        .overlay{ inset:6px; gap:8px; padding:10px; }
+        .overlay h2{ font-size:.78rem; }
+        .overlay p{ font-size:.8rem; line-height:1.45; }
+        .overlay .big-score{ font-size:.8rem; }
+        /* statistiche in un'unica striscia compatta sotto il campo */
+        .side{ flex-direction:row; flex-wrap:nowrap; width:100%; max-width:360px; gap:6px; justify-content:center; }
+        .side .box{ flex:1 1 0; text-align:center; padding:6px 2px; border-width:1px; border-radius:9px; min-width:0; }
+        .side .box h3{ font-size:.52rem; letter-spacing:.1em; margin:0 0 4px; }
+        .side .box .val{ font-size:.66rem; }
+        .side .box.nextbox{ flex:1 1 0; }
+        canvas#next{ width:40px; margin:0 auto; }
+        .controls{ margin-top:10px; gap:6px; }
+        .controls button{ padding:8px 10px; font-size:.78rem; min-height:40px; }
+        .controls button.primary{ font-size:.68rem; padding:10px 14px; }
+        /* il tastierino resta agganciato in basso, sempre visibile,
+           e il campo resta in vista mentre si gioca */
+        .pad{
+          margin-top:10px; max-width:360px; width:100%; gap:6px;
+          position:sticky; bottom:calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 6px);
+          background:rgba(11,14,26,.92); padding:6px; border:2px solid var(--line);
+          border-radius:12px; z-index:5;
+        }
+        .pad button{ min-height:48px; padding:8px 0; font-size:1.1rem; }
+        .keys-help{ display:none; }
+        section.block{ margin-top:32px; }
+      }
+      /* schermi corti (telefoni piccoli, es. in orizzontale): compattiamo ancora */
+      @media (max-width:640px) and (max-height:700px){
+        .tagline{ display:none; }
+        h1.game-title{ font-size:1.2rem; }
+        canvas#board{ width:min(54vw, 26dvh, 300px); }
+        .pad button{ min-height:44px; }
+      }
+      @media (max-height:500px) and (orientation:landscape){
+        header.top{ padding:2px 0 0; }
+        .tagline{ display:none; }
+        h1.game-title{ font-size:1.2rem; }
+        .stage{ margin-top:8px; }
+        canvas#board{ width:min(300px, 36dvh); }
+        .keys-help{ display:none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">studiodartemax</div>
+        <h1 class="game-title"><span class="t">T</span><span class="e">E</span><span class="t">T</span><span class="r">R</span><span class="i">I</span><span class="s">S</span></h1>
+        <p class="tagline">Il classico gioco dei blocchi che cadono — incastra i pezzi, completa le righe e non farti sommergere.<br />
+        Un gioco di <a href="https://studioartemax.github.io/" target="_blank" rel="noopener">Studio D'Arte Max, Tarquinia</a></p>
+      </header>
+
+      <div class="stage">
+        <div class="board-frame">
+          <canvas id="board" width="300" height="600" aria-label="Campo di gioco Tetris"></canvas>
+          <div class="overlay" id="overlay">
+            <h2 id="ovTitle">PRONTO?</h2>
+            <p id="ovText">Premi GIOCA e fai cadere i blocchi.<br />Completa le righe intere per fare punti!</p>
+            <div class="big-score" id="ovScore" hidden></div>
+            <button class="primary" id="ovBtn">GIOCA</button>
+            <p>Realizzato con l'aiuto di Ciccio</p>
+          </div>
+        </div>
+
+        <div class="side">
+          <div class="box nextbox">
+            <h3>Prossimo</h3>
+            <canvas id="next" width="120" height="120" aria-label="Pezzo successivo"></canvas>
+          </div>
+          <div class="box"><h3>Punti</h3><div class="val gold" id="uiScore">0</div></div>
+          <div class="box"><h3>Record</h3><div class="val" id="uiBest">0</div></div>
+          <div class="box"><h3>Righe</h3><div class="val" id="uiLines">0</div></div>
+          <div class="box"><h3>Livello</h3><div class="val" id="uiLevel">1</div></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="btnStart">GIOCA</button>
+        <button id="btnPause">PAUSA</button>
+        <button id="btnMusic" aria-pressed="false">MUSICA: NO</button>
+        <button id="btnSound" class="on" aria-pressed="true">SUONI: SÌ</button>
+      </div>
+
+      <div class="pad" aria-label="Comandi touch">
+        <button id="padLeft" aria-label="Sposta a sinistra">◀</button>
+        <button id="padRotate" aria-label="Ruota il pezzo">⟳</button>
+        <button id="padRight" aria-label="Sposta a destra">▶</button>
+        <button id="padDrop" aria-label="Fai cadere il pezzo">⤓</button>
+        <button id="padDown" style="grid-column: 2 / 4" aria-label="Scendi veloce">▼ VELOCE</button>
+      </div>
+
+      <p class="keys-help">
+        Da tastiera: <kbd>←</kbd> <kbd>→</kbd> muovi &nbsp;·&nbsp; <kbd>↑</kbd> o <kbd>X</kbd> ruota &nbsp;·&nbsp; <kbd>↓</kbd> scendi veloce<br />
+        <kbd>Spazio</kbd> caduta immediata &nbsp;·&nbsp; <kbd>P</kbd> pausa
+      </p>
+
+      <section class="block">
+        <h2>COME SI GIOCA</h2>
+        <p>I pezzi cadono dall'alto, uno alla volta. Muovili e ruotali per incastrarli senza buchi: quando una riga è piena, sparisce e fai punti. Più righe cancelli insieme, più punti prendi.</p>
+        <div class="howto">
+          <div class="box"><h3>Punti</h3><p><strong>1 riga:</strong> 100 · <strong>2 righe:</strong> 300<br /><strong>3 righe:</strong> 500 · <strong>4 righe (TETRIS!):</strong> 800<br />I punti si moltiplicano per il livello.</p></div>
+          <div class="box"><h3>Livelli</h3><p>Ogni <strong>10 righe</strong> sali di livello e i pezzi cadono <strong>più veloci</strong>. Resisti il più a lungo possibile!</p></div>
+          <div class="box"><h3>Fine partita</h3><p>La partita finisce quando i blocchi arrivano <strong>in cima</strong> e un pezzo nuovo non riesce più a entrare.</p></div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h2>LISTATO BASIC</h2>
+        <p>Il gioco in versione BASIC per ZX Spectrum: una versione semplificata e didattica del Tetris, con campo 10×20, i 7 pezzi, rotazione, cancellazione delle righe e punteggio. Puoi copiarlo o scaricarlo come file .bas e provarlo su un emulatore Spectrum.</p>
+        <div class="code-head">
+          <span class="copied" id="copiedBas" role="status"></span>
+          <span class="spacer"></span>
+          <button id="copyBas">COPIA IL LISTATO</button>
+          <button id="dlBas">SCARICA .BAS</button>
+        </div>
+        <pre class="code" id="codeBas"></pre>
+      </section>
+
+      <section class="block">
+        <h2>LISTATO ASSEMBLER Z80</h2>
+        <p>Il cuore del gioco in assembler Z80, lo stesso processore dello ZX Spectrum: le routine che muovono, ruotano e fissano i pezzi, controllano le collisioni e cancellano le righe complete, con i commenti in italiano. È il motore del gioco, da affiancare al listato BASIC o a un programma principale.</p>
+        <div class="code-head">
+          <span class="copied" id="copiedAsm" role="status"></span>
+          <span class="spacer"></span>
+          <button id="copyAsm">COPIA IL LISTATO</button>
+          <button id="dlAsm">SCARICA .ASM</button>
+        </div>
+        <pre class="code asm" id="codeAsm"></pre>
+      </section>
+
+      <footer>
+        <div><strong>studiodartemax</strong> · Studio D'Arte Max — Massimiliano, artista a Tarquinia</div>
+        <div><a href="https://studioartemax.github.io/" target="_blank" rel="noopener">studioartemax.github.io</a></div>
+        <div class="ciccio">Realizzato con l'aiuto di Ciccio</div>
+      </footer>
+    </div>
+
+    <script>
+    "use strict";
+    /* ================= TETRIS ================= */
+    var COLS = 10, ROWS = 20, CELL = 30;
+    var board = document.getElementById('board');
+    var bctx = board.getContext('2d');
+    var nextCv = document.getElementById('next');
+    var nctx = nextCv.getContext('2d');
+
+    var COLORS = {
+      I:'#3fd0ff', O:'#ffd23f', T:'#c77dff', S:'#59d977',
+      Z:'#ff5470', J:'#5b8cff', L:'#ffb03f'
+    };
+    var SHAPES = {
+      I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+      O:[[1,1],[1,1]],
+      T:[[0,1,0],[1,1,1],[0,0,0]],
+      S:[[0,1,1],[1,1,0],[0,0,0]],
+      Z:[[1,1,0],[0,1,1],[0,0,0]],
+      J:[[1,0,0],[1,1,1],[0,0,0]],
+      L:[[0,0,1],[1,1,1],[0,0,0]]
+    };
+    var KEYS = Object.keys(SHAPES);
+
+    var grid, current, nextKey, bag;
+    var score, best, lines, level, dropMs, dropAcc, lastTime;
+    var state = 'ready'; // ready | playing | paused | over
+    var soundOn = true, musicOn = false;
+
+    function emptyGrid(){
+      var g = [];
+      for (var r = 0; r < ROWS; r++){ g.push(new Array(COLS).fill(null)); }
+      return g;
+    }
+    function refillBag(){
+      bag = KEYS.slice();
+      for (var i = bag.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = bag[i]; bag[i] = bag[j]; bag[j] = t;
+      }
+    }
+    function takeKey(){
+      if (!bag || bag.length === 0) refillBag();
+      return bag.pop();
+    }
+    function spawn(){
+      var key = nextKey || takeKey();
+      nextKey = takeKey();
+      var shape = SHAPES[key].map(function(row){ return row.slice(); });
+      current = { key:key, shape:shape,
+        x: Math.floor((COLS - shape[0].length) / 2), y: key === 'I' ? -1 : 0 };
+      if (collides(current.shape, current.x, current.y)){
+        gameOver();
+      }
+      drawNext();
+    }
+    function collides(shape, px, py){
+      for (var r = 0; r < shape.length; r++){
+        for (var c = 0; c < shape[r].length; c++){
+          if (!shape[r][c]) continue;
+          var x = px + c, y = py + r;
+          if (x < 0 || x >= COLS || y >= ROWS) return true;
+          if (y >= 0 && grid[y][x]) return true;
+        }
+      }
+      return false;
+    }
+    function rotate(shape){
+      var n = shape.length, out = [];
+      for (var r = 0; r < n; r++){ out.push(new Array(n).fill(0)); }
+      for (var i = 0; i < n; i++)
+        for (var j = 0; j < n; j++)
+          out[j][n - 1 - i] = shape[i][j];
+      return out;
+    }
+    function tryRotate(){
+      if (!current) return;
+      var rot = rotate(current.shape);
+      var kicks = [0, -1, 1, -2, 2];
+      for (var k = 0; k < kicks.length; k++){
+        if (!collides(rot, current.x + kicks[k], current.y)){
+          current.shape = rot; current.x += kicks[k];
+          beep(660, 0.05, 'square', 0.04);
+          return;
+        }
+      }
+    }
+    function move(dx){
+      if (!current) return;
+      if (!collides(current.shape, current.x + dx, current.y)){
+        current.x += dx; beep(440, 0.03, 'square', 0.025);
+      }
+    }
+    function softDrop(){
+      if (!current) return;
+      if (!collides(current.shape, current.x, current.y + 1)){
+        current.y++; score += 1;
+      } else { lockPiece(); }
+      dropAcc = 0; updateUI();
+    }
+    function hardDrop(){
+      if (!current) return;
+      var dist = 0;
+      while (!collides(current.shape, current.x, current.y + 1)){ current.y++; dist++; }
+      score += dist * 2;
+      beep(180, 0.09, 'sawtooth', 0.06);
+      lockPiece(); updateUI();
+    }
+    function lockPiece(){
+      var shape = current.shape;
+      for (var r = 0; r < shape.length; r++){
+        for (var c = 0; c < shape[r].length; c++){
+          if (!shape[r][c]) continue;
+          var y = current.y + r, x = current.x + c;
+          if (y < 0){ gameOver(); return; }
+          grid[y][x] = current.key;
+        }
+      }
+      beep(240, 0.06, 'square', 0.05);
+      clearLines();
+      if (state === 'playing') spawn();
+    }
+    function clearLines(){
+      var cleared = 0;
+      for (var r = ROWS - 1; r >= 0; r--){
+        var full = true;
+        for (var c = 0; c < COLS; c++){ if (!grid[r][c]){ full = false; break; } }
+        if (full){ grid.splice(r, 1); grid.unshift(new Array(COLS).fill(null)); cleared++; r++; }
+      }
+      if (cleared > 0){
+        var pts = [0, 100, 300, 500, 800][cleared] * level;
+        score += pts; lines += cleared;
+        var newLevel = Math.floor(lines / 10) + 1;
+        if (newLevel !== level){
+          level = newLevel;
+          dropMs = Math.max(90, 1000 * Math.pow(0.82, level - 1));
+        }
+        beep(cleared === 4 ? 980 : 760, 0.12, 'square', 0.06);
+        if (cleared === 4) setTimeout(function(){ beep(1240, 0.14, 'square', 0.06); }, 90);
+      }
+      updateUI();
+    }
+    function ghostY(){
+      var y = current.y;
+      while (!collides(current.shape, current.x, y + 1)) y++;
+      return y;
+    }
+
+    /* ---------- drawing ---------- */
+    function drawCell(ctx, x, y, size, color, ghost){
+      ctx.fillStyle = color;
+      ctx.globalAlpha = ghost ? 0.22 : 1;
+      ctx.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
+      if (!ghost){
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.fillRect(x * size + 1, y * size + 1, size - 2, 5);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(x * size + 1, (y + 1) * size - 6, size - 2, 5);
+      }
+      ctx.globalAlpha = 1;
+    }
+    function draw(){
+      bctx.clearRect(0, 0, board.width, board.height);
+      bctx.strokeStyle = 'rgba(120,130,220,0.14)'; bctx.lineWidth = 1;
+      for (var c = 1; c < COLS; c++){ bctx.beginPath(); bctx.moveTo(c * CELL, 0); bctx.lineTo(c * CELL, ROWS * CELL); bctx.stroke(); }
+      for (var r = 1; r < ROWS; r++){ bctx.beginPath(); bctx.moveTo(0, r * CELL); bctx.lineTo(COLS * CELL, r * CELL); bctx.stroke(); }
+      if (grid){
+        for (var y = 0; y < ROWS; y++)
+          for (var x = 0; x < COLS; x++)
+            if (grid[y][x]) drawCell(bctx, x, y, CELL, COLORS[grid[y][x]], false);
+      }
+      if (current && (state === 'playing' || state === 'paused')){
+        var gy = ghostY();
+        var shape = current.shape;
+        for (var i = 0; i < shape.length; i++)
+          for (var j = 0; j < shape[i].length; j++){
+            if (!shape[i][j]) continue;
+            if (gy + i >= 0 && gy !== current.y) drawCell(bctx, current.x + j, gy + i, CELL, COLORS[current.key], true);
+            if (current.y + i >= 0) drawCell(bctx, current.x + j, current.y + i, CELL, COLORS[current.key], false);
+          }
+      }
+    }
+    function drawNext(){
+      nctx.clearRect(0, 0, nextCv.width, nextCv.height);
+      if (!nextKey) return;
+      var shape = SHAPES[nextKey], size = 26;
+      var w = shape[0].length * size, h = shape.length * size;
+      var ox = (nextCv.width - w) / 2, oy = (nextCv.height - h) / 2;
+      nctx.save(); nctx.translate(ox, oy);
+      var tmp = { get fillStyle(){ return nctx.fillStyle; }, set fillStyle(v){ nctx.fillStyle = v; },
+                  get globalAlpha(){ return nctx.globalAlpha; }, set globalAlpha(v){ nctx.globalAlpha = v; },
+                  fillRect:function(a,b,c,d){ nctx.fillRect(a,b,c,d); } };
+      for (var i = 0; i < shape.length; i++)
+        for (var j = 0; j < shape[i].length; j++)
+          if (shape[i][j]){
+            nctx.fillStyle = COLORS[nextKey];
+            nctx.fillRect(j * size + 1, i * size + 1, size - 2, size - 2);
+            nctx.fillStyle = 'rgba(255,255,255,0.28)';
+            nctx.fillRect(j * size + 1, i * size + 1, size - 2, 5);
+          }
+      nctx.restore();
+    }
+
+    /* ---------- UI / flow ---------- */
+    var uiScore = document.getElementById('uiScore'), uiBest = document.getElementById('uiBest'),
+        uiLines = document.getElementById('uiLines'), uiLevel = document.getElementById('uiLevel');
+    var overlay = document.getElementById('overlay'), ovTitle = document.getElementById('ovTitle'),
+        ovText = document.getElementById('ovText'), ovScore = document.getElementById('ovScore'),
+        ovBtn = document.getElementById('ovBtn');
+    function updateUI(){
+      uiScore.textContent = score;
+      uiBest.textContent = best;
+      uiLines.textContent = lines;
+      uiLevel.textContent = level;
+    }
+    function showOverlay(title, text, btn, finalScore){
+      ovTitle.textContent = title;
+      ovText.innerHTML = text;
+      ovBtn.textContent = btn;
+      if (finalScore !== null && finalScore !== undefined){
+        ovScore.hidden = false; ovScore.textContent = 'PUNTI: ' + finalScore;
+      } else { ovScore.hidden = true; }
+      overlay.hidden = false;
+    }
+    function startGame(){
+      initAudio();
+      grid = emptyGrid(); bag = null; nextKey = null;
+      score = 0; lines = 0; level = 1; dropMs = 1000; dropAcc = 0;
+      state = 'playing';
+      overlay.hidden = true;
+      spawn(); updateUI(); draw();
+      document.getElementById('btnPause').textContent = 'PAUSA';
+    }
+    function gameOver(){
+      state = 'over';
+      if (score > best) best = score;
+      updateUI();
+      beep(392, 0.16, 'square', 0.06);
+      setTimeout(function(){ beep(330, 0.16, 'square', 0.06); }, 170);
+      setTimeout(function(){ beep(262, 0.3, 'square', 0.06); }, 340);
+      showOverlay('FINE PARTITA', 'I blocchi sono arrivati in cima.<br />Premi RIGIOCA per riprovare!', 'RIGIOCA', score);
+    }
+    function togglePause(){
+      if (state === 'playing'){
+        state = 'paused';
+        document.getElementById('btnPause').textContent = 'RIPRENDI';
+        showOverlay('PAUSA', 'Il gioco è in pausa.<br />Premi RIPRENDI per continuare.', 'RIPRENDI', null);
+      } else if (state === 'paused'){
+        state = 'playing';
+        document.getElementById('btnPause').textContent = 'PAUSA';
+        overlay.hidden = true;
+      }
+    }
+    ovBtn.addEventListener('click', function(){
+      if (state === 'paused') togglePause(); else startGame();
+    });
+    document.getElementById('btnStart').addEventListener('click', startGame);
+    document.getElementById('btnPause').addEventListener('click', function(){ initAudio(); togglePause(); });
+
+    /* ---------- main loop ---------- */
+    function loop(ts){
+      requestAnimationFrame(loop);
+      if (!lastTime) lastTime = ts;
+      var dt = ts - lastTime; lastTime = ts;
+      if (state === 'playing'){
+        dropAcc += dt;
+        if (dropAcc >= dropMs){
+          dropAcc = 0;
+          if (current){
+            if (!collides(current.shape, current.x, current.y + 1)) current.y++;
+            else lockPiece();
+          }
+        }
+      }
+      draw();
+    }
+
+    /* ---------- input ---------- */
+    document.addEventListener('keydown', function(e){
+      if (state !== 'playing'){
+        if ((e.key === 'p' || e.key === 'P') && state === 'paused'){ togglePause(); }
+        return;
+      }
+      var used = true;
+      switch (e.key){
+        case 'ArrowLeft': move(-1); break;
+        case 'ArrowRight': move(1); break;
+        case 'ArrowDown': softDrop(); break;
+        case 'ArrowUp': case 'x': case 'X': tryRotate(); break;
+        case ' ': hardDrop(); break;
+        case 'p': case 'P': togglePause(); break;
+        default: used = false;
+      }
+      if (used) e.preventDefault();
+    });
+    function holdButton(id, action, repeat){
+      var el = document.getElementById(id), timer = null;
+      function start(e){
+        e.preventDefault(); initAudio();
+        if (state !== 'playing') return;
+        action();
+        if (repeat){
+          timer = setInterval(function(){ if (state === 'playing') action(); }, repeat);
+        }
+      }
+      function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', stop);
+      el.addEventListener('pointerleave', stop);
+      el.addEventListener('pointercancel', stop);
+    }
+    holdButton('padLeft', function(){ move(-1); }, 110);
+    holdButton('padRight', function(){ move(1); }, 110);
+    holdButton('padDown', function(){ softDrop(); }, 60);
+    holdButton('padRotate', function(){ tryRotate(); }, null);
+    holdButton('padDrop', function(){ hardDrop(); }, null);
+
+    /* ================= AUDIO ================= */
+    var actx = null;
+    function initAudio(){
+      if (!actx){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) actx = new AC();
+      }
+      if (actx && actx.state === 'suspended') actx.resume();
+    }
+    function beep(freq, dur, type, vol){
+      if (!soundOn || !actx) return;
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'square'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.05, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + dur);
+    }
+    /* simple chiptune loop (Korobushka-style melody, public domain folk tune) */
+    var MELODY = [659,494,523,587,659,587,523,494,440,440,523,659,587,523,494,523,587,659,523,440,440,0,587,698,880,784,698,659,523,659,587,523,494,494,523,587,659,523,440,440,0];
+    var melodyTimer = null, melodyStep = 0;
+    function setMusic(on){
+      musicOn = on;
+      var btn = document.getElementById('btnMusic');
+      btn.textContent = 'MUSICA: ' + (on ? 'SÌ' : 'NO');
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on){
+        initAudio();
+        if (melodyTimer) clearInterval(melodyTimer);
+        melodyTimer = setInterval(function(){
+          if (!actx) return;
+          var f = MELODY[melodyStep % MELODY.length]; melodyStep++;
+          if (f){
+            var o = actx.createOscillator(), g = actx.createGain();
+            o.type = 'triangle'; o.frequency.value = f;
+            g.gain.setValueAtTime(0.055, actx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.21);
+            o.connect(g); g.connect(actx.destination);
+            o.start(); o.stop(actx.currentTime + 0.22);
+          }
+        }, 215);
+      } else if (melodyTimer){ clearInterval(melodyTimer); melodyTimer = null; }
+    }
+    document.getElementById('btnMusic').addEventListener('click', function(){ setMusic(!musicOn); });
+    document.getElementById('btnSound').addEventListener('click', function(){
+      soundOn = !soundOn; initAudio();
+      this.textContent = 'SUONI: ' + (soundOn ? 'SÌ' : 'NO');
+      this.classList.toggle('on', soundOn);
+      this.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+      if (soundOn) beep(880, 0.07, 'square', 0.05);
+    });
+
+    /* ---------- init ---------- */
+    grid = emptyGrid(); score = 0; best = 0; lines = 0; level = 1;
+    updateUI(); draw();
+    requestAnimationFrame(loop);
+    </script>
+
+    <script>
+    "use strict";
+    /* ================= LISTATI ================= */
+    var BASIC_CODE = [
+'10 REM ******************************',
+'20 REM * TETRIS - studiodartemax    *',
+'30 REM * ZX Spectrum BASIC          *',
+'40 REM * Realizzato con Ciccio      *',
+'50 REM ******************************',
+'60 REM Campo di gioco: 10 x 20',
+'70 DIM b(20,10): REM 0=vuoto, 1..7=pezzo',
+'80 LET punti=0: LET righe=0: LET liv=1',
+'90 REM --- Forme dei 7 pezzi (stringhe 4x4) ---',
+'100 DIM p$(7,16)',
+'110 LET p$(1)="....XXXX........": REM I',
+'120 LET p$(2)=".....XX..XX.....": REM O',
+'130 LET p$(3)="....XXX..X......": REM T',
+'140 LET p$(4)=".....XXXX.......": REM S (semplificato)',
+'150 LET p$(5)="....XX...XX.....": REM Z (semplificato)',
+'160 LET p$(6)="....XXXX........": REM J (semplificato)',
+'170 LET p$(7)="....XXXX....X...": REM L (semplificato)',
+'180 REM --- Inizio partita ---',
+'190 CLS : GO SUB 900: REM disegna cornice',
+'200 LET pz=1+INT (RND*7): LET px=4: LET py=1',
+'210 LET rot=0',
+'220 REM --- Loop principale ---',
+'230 GO SUB 800: REM cancella pezzo',
+'240 LET t$=INKEY$',
+'250 IF t$="o" THEN LET nx=px-1: GO SUB 700: IF ok THEN LET px=nx',
+'260 IF t$="p" THEN LET nx=px+1: GO SUB 700: IF ok THEN LET px=nx',
+'270 IF t$="q" THEN GO SUB 750: REM ruota',
+'280 IF t$="a" THEN LET py=py+1: GO SUB 700: IF NOT ok THEN GO SUB 600',
+'290 LET py=py+1: GO SUB 700: IF NOT ok THEN LET py=py-1: GO SUB 600',
+'300 GO SUB 850: REM disegna pezzo',
+'310 PAUSE 8-liv: IF liv>7 THEN PAUSE 1',
+'320 GO TO 230',
+'600 REM --- Fissa il pezzo sul campo ---',
+'610 FOR r=0 TO 3: FOR c=0 TO 3',
+'620 IF p$(pz,(r*4+c+1))="X" THEN LET b(py+r,px+c)=pz',
+'630 NEXT c: NEXT r',
+'640 BEEP .05,0: GO SUB 500: REM controlla righe',
+'650 GO TO 200: REM nuovo pezzo',
+'700 REM --- Collisione? ok=1 libero, ok=0 urto ---',
+'710 LET ok=1',
+'720 FOR r=0 TO 3: FOR c=0 TO 3',
+'730 IF p$(pz,(r*4+c+1))<>"X" THEN GO TO 745',
+'735 LET yy=py+r: LET xx=px+c',
+'740 IF xx<1 OR xx>10 OR yy>20 THEN LET ok=0: RETURN',
+'742 IF yy>=1 AND b(yy,xx)<>0 THEN LET ok=0: RETURN',
+'745 NEXT c: NEXT r: RETURN',
+'750 REM --- Rotazione (matrice 4x4, senso orario) ---',
+'760 DIM q$(16): FOR r=0 TO 3: FOR c=0 TO 3',
+'770 LET q$((c*4+(3-r)+1))=p$(pz,(r*4+c+1))',
+'780 NEXT c: NEXT r',
+'790 LET old$=p$(pz): LET p$(pz)=q$: GO SUB 700',
+'795 IF NOT ok THEN LET p$(pz)=old$',
+'797 RETURN',
+'500 REM --- Righe complete: punti e livello ---',
+'510 LET fatte=0',
+'520 FOR r=20 TO 1 STEP -1: LET piena=1',
+'530 FOR c=1 TO 10: IF b(r,c)=0 THEN LET piena=0',
+'540 NEXT c',
+'550 IF NOT piena THEN GO TO 580',
+'560 FOR rr=r TO 2 STEP -1: FOR c=1 TO 10',
+'565 LET b(rr,c)=b(rr-1,c): NEXT c: NEXT rr',
+'570 FOR c=1 TO 10: LET b(1,c)=0: NEXT c',
+'575 LET fatte=fatte+1: LET r=r+1',
+'580 NEXT r',
+'590 IF fatte>0 THEN LET punti=punti+(fatte*fatte*100)*liv: LET righe=righe+fatte: LET liv=1+INT (righe/10): BEEP .1,12',
+'595 PRINT AT 2,22;"PUNTI ";punti: PRINT AT 4,22;"RIGHE ";righe: PRINT AT 6,22;"LIV.  ";liv: RETURN',
+'800 REM --- Cancella/disegna: in questa versione',
+'810 REM     semplificata il pezzo si ridisegna',
+'820 REM     a ogni passo (routine 850) ---',
+'830 RETURN',
+'850 REM --- Disegna il pezzo alle coordinate px,py ---',
+'860 FOR r=0 TO 3: FOR c=0 TO 3',
+'870 IF p$(pz,(r*4+c+1))="X" THEN PRINT AT py+r,10+px+c; INK pz+1;"\u25a0"',
+'880 NEXT c: NEXT r: RETURN',
+'900 REM --- Cornice e pannello punteggi ---',
+'910 FOR r=0 TO 21: PRINT AT r,10;"|"; AT r,21;"|": NEXT r',
+'920 FOR c=10 TO 21: PRINT AT 21,c;"-": NEXT c',
+'930 PRINT AT 0,22;"TETRIS": PRINT AT 14,22;"studiodartemax"',
+'940 PRINT AT 16,22;"O/P muovi": PRINT AT 17,22;"Q ruota": PRINT AT 18,22;"A scendi"',
+'950 RETURN',
+'999 REM Fine partita: quando un pezzo nuovo',
+'1000 REM nasce gia bloccato (routine 700 con',
+'1001 REM py=1) il gioco termina: aggiungi qui',
+'1002 REM la tua schermata di GAME OVER!',
+''].join('\n');
+
+    var ASM_CODE = [
+';======================================================',
+'; TETRIS - motore di gioco in assembler Z80',
+'; per ZX Spectrum - studiodartemax',
+'; Realizzato con l\'aiuto di Ciccio',
+';',
+'; Il campo e\' una tabella di 20 righe x 10 colonne.',
+'; Ogni cella: 0 = vuota, 1..7 = colore del pezzo.',
+'; Le routine lavorano su: pezzo corrente (CUR),',
+'; posizione (PX, PY) e forma ruotata in WORK.',
+';======================================================',
+'',
+'        ORG  32768          ; indirizzo di partenza',
+'',
+'COLS    EQU  10             ; larghezza campo',
+'ROWS    EQU  20             ; altezza campo',
+'',
+';------------------------------------------------------',
+'; COLLIDE - controlla se la forma in WORK, messa a',
+'; (PX,PY), urta pareti, fondo o altri blocchi.',
+'; Uscita: carry = 1 se c\'e\' collisione, 0 se libera.',
+';------------------------------------------------------',
+'COLLIDE:',
+'        LD   HL,WORK        ; HL -> forma 4x4 (16 celle)',
+'        LD   B,4            ; 4 righe',
+'RIGA:   LD   C,4            ; 4 colonne',
+'CELLA:  LD   A,(HL)',
+'        OR   A',
+'        JR   Z,AVANTI       ; cella vuota: salta',
+'        ; calcola X = PX + colonna',
+'        LD   A,(PX)',
+'        ADD  A,4',
+'        SUB  C              ; A = X assoluta',
+'        CP   COLS',
+'        JR   NC,URTO        ; X >= 10: parete destra',
+'        CP   0',
+'        JR   Z,OKX          ; X = 0 va bene',
+'        JR   NC,OKX',
+'        JR   URTO           ; X negativa (con segno)',
+'OKX:    LD   (XTMP),A       ; salva X in memoria',
+'        ; calcola Y = PY + riga',
+'        LD   A,(PY)',
+'        ADD  A,4',
+'        SUB  B              ; A = Y assoluta',
+'        CP   ROWS',
+'        JR   NC,URTO        ; Y >= 20: fondo',
+'        ; indirizzo cella campo = CAMPO + Y*10 + X',
+'        LD   D,0',
+'        LD   H,A',
+'        LD   L,10',
+'        CALL MULT           ; HL = Y * 10 (routine sotto)',
+'        LD   A,(XTMP)',
+'        LD   E,A',
+'        LD   D,0',
+'        ADD  HL,DE',
+'        LD   DE,CAMPO',
+'        ADD  HL,DE',
+'        LD   A,(HL)',
+'        OR   A',
+'        JR   NZ,URTO        ; cella occupata!',
+'AVANTI: INC  HL',
+'        DEC  C',
+'        JR   NZ,CELLA',
+'        DJNZ RIGA',
+'        OR   A              ; carry = 0: tutto libero',
+'        RET',
+'URTO:   SCF                 ; carry = 1: collisione',
+'        RET',
+'',
+';------------------------------------------------------',
+'; MULT - moltiplica H per L, risultato in HL',
+'; (moltiplicazione per somme ripetute, semplice)',
+';------------------------------------------------------',
+'MULT:   LD   A,H',
+'        LD   H,0',
+'        LD   D,0',
+'        LD   E,L',
+'        LD   B,A',
+'        LD   HL,0',
+'MLOOP:  LD   A,B',
+'        OR   A',
+'        RET  Z',
+'        ADD  HL,DE',
+'        DEC  B',
+'        JR   MLOOP',
+'',
+';------------------------------------------------------',
+'; RUOTA - ruota la forma 4x4 da CUR a WORK,',
+'; senso orario: WORK[c][3-r] = CUR[r][c]',
+';------------------------------------------------------',
+'RUOTA:  LD   HL,CUR',
+'        LD   DE,WORK',
+'        LD   B,16',
+'COPIA0: LD   A,(HL)         ; prima copia CUR in TMP',
+'        LD   (DE),A',
+'        INC  HL',
+'        INC  DE',
+'        DJNZ COPIA0',
+'        ; rotazione vera e propria su TMP -> WORK',
+'        LD   IX,TMP',
+'        LD   IY,WORK',
+'        LD   B,4            ; riga sorgente',
+'RLOOP:  LD   C,4            ; colonna sorgente',
+'CLOOP:  LD   A,(IX)',
+'        ; destinazione: riga = C-1... (indice calcolato)',
+'        PUSH BC',
+'        PUSH IX',
+'        ; offset dest = (colonna)*4 + (3 - riga)',
+'        LD   A,4',
+'        SUB  C',
+'        ADD  A,A',
+'        ADD  A,A            ; A = colonna * 4',
+'        LD   E,A',
+'        LD   A,4',
+'        SUB  B              ; A = 3 - riga + ...',
+'        ADD  A,E',
+'        LD   E,A',
+'        LD   D,0',
+'        PUSH IY',
+'        POP  HL',
+'        ADD  HL,DE',
+'        POP  IX',
+'        LD   A,(IX)',
+'        LD   (HL),A',
+'        POP  BC',
+'        INC  IX',
+'        DEC  C',
+'        JR   NZ,CLOOP',
+'        DJNZ RLOOP',
+'        RET',
+'',
+';------------------------------------------------------',
+'; FISSA - copia il pezzo corrente nel campo di gioco',
+'; alla posizione (PX,PY) con il suo colore (CURCOL).',
+';------------------------------------------------------',
+'FISSA:  LD   IX,WORK        ; IX -> forma 4x4',
+'        LD   B,4            ; riga della forma (0..3)',
+'FRIGA:  LD   C,4            ; colonna della forma (0..3)',
+'FCELLA: LD   A,(IX)',
+'        OR   A',
+'        JR   Z,FSKIP        ; cella vuota: non scrivere',
+'        ; X = PX + (4 - C),  Y = PY + (4 - B)',
+'        LD   A,(PX)',
+'        ADD  A,4',
+'        SUB  C',
+'        LD   E,A            ; E = X',
+'        LD   (XTMP),A       ; salva X (MULT usa DE)',
+'        LD   A,(PY)',
+'        ADD  A,4',
+'        SUB  B',
+'        LD   H,A',
+'        LD   L,10',
+'        PUSH BC',
+'        CALL MULT           ; HL = Y * 10',
+'        LD   A,(XTMP)',
+'        LD   E,A',
+'        LD   D,0',
+'        ADD  HL,DE          ; + X',
+'        LD   DE,CAMPO',
+'        ADD  HL,DE          ; HL -> cella del campo',
+'        LD   A,(CURCOL)',
+'        LD   (HL),A         ; scrive il colore del pezzo',
+'        POP  BC',
+'FSKIP:  INC  IX',
+'        DEC  C',
+'        JR   NZ,FCELLA',
+'        DJNZ FRIGA',
+'        RET',
+'',
+';------------------------------------------------------',
+'; RIGHE - cerca le righe complete (10 celle piene),',
+'; le cancella e fa scendere tutto quello che sta',
+'; sopra. Aggiorna RIGHE e PUNTI.',
+';------------------------------------------------------',
+'RIGHE:  LD   HL,CAMPO+190   ; ultima riga (riga 19)',
+'        LD   B,ROWS         ; 20 righe da controllare',
+'RSCAN:  PUSH BC',
+'        PUSH HL',
+'        LD   C,COLS',
+'        LD   D,0            ; D = celle piene contate',
+'CCELL:  LD   A,(HL)',
+'        OR   A',
+'        JR   Z,NONPIENA',
+'        INC  D',
+'NONPIENA:',
+'        INC  HL',
+'        DEC  C',
+'        JR   NZ,CCELL',
+'        LD   A,D',
+'        CP   COLS',
+'        JR   NZ,NONEXT      ; riga non completa',
+'        ; riga completa! (qui: suono e punti)',
+'        LD   HL,RIGF',
+'        INC  (HL)           ; +1 riga fatta',
+'        POP  HL             ; HL = inizio riga piena',
+'        CALL SCENDI         ; fa scendere le righe sopra',
+'        PUSH HL',
+'NONEXT: POP  HL',
+'        LD   DE,-10',
+'        ADD  HL,DE          ; riga precedente',
+'        POP  BC',
+'        DJNZ RSCAN',
+'        RET',
+'',
+';------------------------------------------------------',
+'; SCENDI - copia ogni riga sopra HL in quella sotto,',
+'; fino alla prima riga, che viene svuotata.',
+'; HL = indirizzo della riga da cancellare.',
+';------------------------------------------------------',
+'SCENDI: LD   D,H',
+'        LD   E,L            ; DE = riga destinazione',
+'SLOOP:  LD   A,H',
+'        OR   L',
+'        ; se siamo alla riga 0 (CAMPO), svuota e basta',
+'        LD   HL,CAMPO',
+'        OR   A',
+'        SBC  HL,DE',
+'        JR   Z,SVUOTA',
+'        LD   H,D',
+'        LD   L,E',
+'        LD   BC,-10',
+'        ADD  HL,BC          ; HL = riga sorgente (sopra)',
+'        LD   BC,10',
+'        LDIR                ; copia 10 celle in giu\'',
+'        LD   D,H',
+'        LD   E,L',
+'        ; DE ora punta alla riga copiata: ripeti',
+'        LD   H,D',
+'        LD   L,E',
+'        LD   BC,CAMPO',
+'        OR   A',
+'        SBC  HL,BC',
+'        JR   NZ,SLOOP',
+'SVUOTA: LD   HL,CAMPO',
+'        LD   B,10',
+'        XOR  A',
+'SVL:    LD   (HL),A',
+'        INC  HL',
+'        DJNZ SVL',
+'        RET',
+'',
+';------------------------------------------------------',
+'; Dati',
+';------------------------------------------------------',
+'CAMPO:  DEFS 200,0          ; 20 righe x 10 colonne',
+'PX:     DEFB 3              ; colonna del pezzo',
+'PY:     DEFB 0              ; riga del pezzo',
+'CURCOL: DEFB 1              ; colore del pezzo (1..7)',
+'XTMP:   DEFB 0              ; appoggio per la X in FISSA',
+'RIGF:   DEFB 0              ; righe completate',
+'CUR:    DEFS 16,0           ; forma corrente 4x4',
+'WORK:   DEFS 16,0           ; forma di lavoro/ruotata',
+'TMP:    DEFS 16,0           ; appoggio per la rotazione',
+'',
+'; Forme dei pezzi (1 = blocco), formato 4x4:',
+'PEZZO_I: DEFB 0,0,0,0, 1,1,1,1, 0,0,0,0, 0,0,0,0',
+'PEZZO_O: DEFB 0,1,1,0, 0,1,1,0, 0,0,0,0, 0,0,0,0',
+'PEZZO_T: DEFB 0,1,0,0, 1,1,1,0, 0,0,0,0, 0,0,0,0',
+'PEZZO_S: DEFB 0,1,1,0, 1,1,0,0, 0,0,0,0, 0,0,0,0',
+'PEZZO_Z: DEFB 1,1,0,0, 0,1,1,0, 0,0,0,0, 0,0,0,0',
+'PEZZO_J: DEFB 1,0,0,0, 1,1,1,0, 0,0,0,0, 0,0,0,0',
+'PEZZO_L: DEFB 0,0,1,0, 1,1,1,0, 0,0,0,0, 0,0,0,0',
+''].join('\n');
+
+    document.getElementById('codeBas').textContent = BASIC_CODE;
+    document.getElementById('codeAsm').textContent = ASM_CODE;
+
+    function copyCode(text, msgId){
+      var msg = document.getElementById(msgId);
+      function ok(){ msg.textContent = 'Copiato!'; setTimeout(function(){ msg.textContent = ''; }, 2500); }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(ok, function(){ fallback(); });
+      } else { fallback(); }
+      function fallback(){
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); ok(); } catch (e) { msg.textContent = 'Copia non riuscita: seleziona il testo a mano.'; }
+        document.body.removeChild(ta);
+      }
+    }
+    function downloadCode(text, filename){
+      var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    }
+    document.getElementById('copyBas').addEventListener('click', function(){ copyCode(BASIC_CODE, 'copiedBas'); });
+    document.getElementById('dlBas').addEventListener('click', function(){ downloadCode(BASIC_CODE, 'tetris-studiodartemax.bas'); });
+    document.getElementById('copyAsm').addEventListener('click', function(){ copyCode(ASM_CODE, 'copiedAsm'); });
+    document.getElementById('dlAsm').addEventListener('click', function(){ downloadCode(ASM_CODE, 'tetris-studiodartemax.asm'); });
+    </script>
+</body>
+</html>
