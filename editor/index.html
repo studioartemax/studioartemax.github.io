@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor visivo — Studio D'Arte Max</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff8ec;color:#2b2118;font-size:19px;line-height:1.4}
+.wrap{max-width:680px;margin:0 auto;padding:16px 14px 110px}
+h1{font-size:30px;margin:10px 0 4px;text-align:center}
+.sub{text-align:center;color:#6b5a44;margin:0 0 18px;font-size:17px}
+#lock{text-align:center;padding-top:8vh}
+.dots{font-size:44px;letter-spacing:14px;margin:18px 0 6px;min-height:56px}
+#lockmsg{min-height:28px;color:#b3261e;font-weight:700}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:340px;margin:14px auto}
+.pad button{font-size:34px;font-weight:700;padding:18px 0;border:2px solid #d8b25c;border-radius:16px;background:#fff;color:#2b2118;cursor:pointer}
+.pad button:active{background:#f3dfae}
+.tabs{display:flex;gap:8px;margin:14px 0}
+.tabs button{flex:1;font-size:19px;font-weight:700;padding:14px 4px;border-radius:14px;border:2px solid #d8b25c;background:#fff;cursor:pointer}
+.tabs button.on{background:#d8b25c;color:#fff}
+.blk{background:#fff;border:2px solid #ecd9ac;border-radius:16px;padding:12px;margin:12px 0}
+.blk.changed{border-color:#e07b24;background:#fff4e6}
+.blk label{display:block;font-weight:700;font-size:16px;color:#6b5a44;margin-bottom:8px}
+.blk textarea{width:100%;font:inherit;font-size:20px;padding:12px;border:1.5px solid #cbb27a;border-radius:12px;background:#fffdf7;resize:vertical}
+.tag{display:none;font-size:14px;font-weight:700;color:#e07b24;margin-top:6px}
+.blk.changed .tag{display:block}
+.reset{margin-top:8px;font-size:16px;padding:10px 14px;border-radius:10px;border:1.5px solid #cbb27a;background:#fff;cursor:pointer}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff8ec;border-top:2px solid #ecd9ac;padding:10px 14px}
+.bar .in{max-width:680px;margin:0 auto;display:flex;gap:10px;align-items:center}
+#count{font-weight:700;font-size:17px;flex:1}
+#publish{font-size:21px;font-weight:800;padding:16px 20px;border:0;border-radius:16px;background:#1faa55;color:#fff;cursor:pointer}
+#lockbtn{font-size:17px;padding:14px;border-radius:14px;border:2px solid #d8b25c;background:#fff;cursor:pointer}
+.note{background:#fff;border:2px dashed #d8b25c;border-radius:16px;padding:12px 14px;font-size:17px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="lock">
+    <h1>Editor visivo</h1>
+    <p class="sub">Studio D'Arte Max<br>Scrivi il tuo PIN di 4 numeri</p>
+    <div class="dots" id="dots">○○○○</div>
+    <div id="lockmsg"></div>
+    <div class="pad" id="pad"></div>
+  </div>
+  <div id="app" hidden>
+    <h1>Editor visivo</h1>
+    <p class="sub">Cambia i testi del sito, poi tocca PUBBLICA.<br>Le modifiche si salvano da sole in questo telefono.</p>
+    <div class="tabs" id="tabs">
+      <button data-p="home" class="on">Home</button>
+      <button data-p="opere">Opere</button>
+      <button data-p="contatti">Contatti e Dona</button>
+    </div>
+    <div id="list"></div>
+    <p class="note">Quando tocchi <b>PUBBLICA</b> si apre WhatsApp con le modifiche già scritte: invia il messaggio a Ciccio e lui le mette sul sito vero.</p>
+  </div>
+</div>
+<div class="bar" id="bar" hidden><div class="in">
+  <span id="count"></span>
+  <button id="lockbtn" type="button">Chiudi 🔒</button>
+  <button id="publish" type="button">PUBBLICA</button>
+</div></div>
+<script>
+var PIN="1234";
+var B=[
+["home","Titolo grande della Home","studio d'arte max"],
+["home","Frase di presentazione sotto il titolo","Dipinti diTarquinia, tra i cavalli alati del Museo Etrusco, la Tomba dei Leopardi e il sole del Tirreno: arte sacra, musica, a ricordo dei grandi maestri della terra etrusca."],
+["home","Pulsante «Guarda le opere»","Guarda le opere"],
+["home","Pulsante «Sostieni lo studio»","Sostieni lo studio"],
+["home","Titolo della striscia delle opere","La pellicola"],
+["home","Testo sotto «La pellicola»","striscia immagini"],
+["home","Titolo «Tarquinia Etrusca»","Tarquinia Etrusca"],
+["home","Testo sotto «Tarquinia Etrusca»","Tutto è arte"],
+["home","Titolo «La Tomba dei Leopardi»","La Tomba dei Leopardi"],
+["home","Testo sulla Tomba dei Leopardi","Il banchetto etrusco più famoso del mondo: musicisti, danzatori e i due leopardi che danno il nome alla tomba. Un'ispirazione continua per i colori e i movimenti delle opere dello studio.","Il banchetto etrusco più famoso del mondo: musicisti, danzatori e i due leopardi."],
+["home","Titolo «I cavalli alati»","I cavalli alati"],
+["home","Testo sui cavalli alati","Tarquinia."],
+["home","Titolo «Il logo racconta le opere»","Il logo racconta le opere"],
+["home","Testo sul logo con la pellicola","Nel logo dello studio, una pellicola cinematografica colorata gira attorno allo stemma dei cavalli alati: ogni fotogramma è un'opera — il cavallo bianco, Pinocchio, la Creazione di Adamo, il leopardo della Tomba dei Leopardi, il delfino, il Cristo risorto, la figura alata e l'Ultima Cena.","studiodartemax"],
+["home","Seconda frase sul logo","Da qui nasce anche la striscia qui sopra: le opere\n\n\nTeatrale e cinematografica","Striscia"],
+["home","Pulsante «Apri la galleria»","Apri la galleria"],
+["home","Riga in fondo alla pagina","© Studio D'Arte Max · Massimiliano · Tarquinia · studioartemax@gmail.com · +39 377 663 2269"],
+["opere","Titolo della pagina Opere","Le opere"],
+["opere","Frase di presentazione delle opere","Venticinque lavori di Massimiliano"],
+["opere","Nome dell'opera 1","Testa di cavallo e polpo rosa"],["opere","Descrizione breve opera 1","Sculture in terracotta"],
+["opere","Nome dell'opera 2","Suonatore di flauto"],["opere","Descrizione breve opera 2","Rilievo colorato · ispirazione etrusca"],
+["opere","Nome dell'opera 3","Sacro Cuore di Gesù"],["opere","Descrizione breve opera 3","Arte sacra · dipinto in tondo"],
+["opere","Nome dell'opera 4","Testa di cavallo in terracotta"],["opere","Descrizione breve opera 4","Scultura in terracotta"],
+["opere","Nome dell'opera 5","Cavallo verde e oro"],["opere","Descrizione breve opera 5","Scultura · patina verde con decorazioni dorate"],
+["opere","Nome dell'opera 6","Testa di cavallo in argilla"],["opere","Descrizione breve opera 6","Scultura in argilla"],
+["opere","Nome dell'opera 7","Logo con la pellicola"],["opere","Descrizione breve opera 7","Le opere nei fotogrammi attorno all'obiettivo"],
+["opere","Nome dell'opera 8","Cavalli alati — Studio Arte Max"],["opere","Descrizione breve opera 8","Il disegno del logo, bianco su nero"],
+["opere","Nome dell'opera 9","Cristo risorto"],["opere","Descrizione breve opera 9","Arte sacra · dipinto firmato Max"],
+["opere","Nome dell'opera 10","Medusa"],["opere","Descrizione breve opera 10","Omaggio a Caravaggio"],
+["opere","Nome dell'opera 11","Cane in stile Art Nouveau"],["opere","Descrizione breve opera 11","Dipinto · rielaborazione Art Nouveau"],
+["opere","Nome dell'opera 12","Elefante grigio"],["opere","Descrizione breve opera 12","Scultura con bracciali dorati"],
+["opere","Nome dell'opera 13","Pinocchio"],["opere","Descrizione breve opera 13","Scultura dipinta"],
+["opere","Nome dell'opera 14","Cavalli alati"],["opere","Descrizione breve opera 14","Rilievo · il simbolo dello studio"],
+["opere","Nome dell'opera 15","Crocifisso e partitura"],["opere","Descrizione breve opera 15","Arte sacra e musica"],
+["opere","Nome dell'opera 16","Violino e partitura"],["opere","Descrizione breve opera 16","Omaggio alla musica"],
+["opere","Nome dell'opera 17","Battesimo di Cristo"],["opere","Descrizione breve opera 17","Arte sacra"],
+["opere","Nome dell'opera 18","Croce colorata"],["opere","Descrizione breve opera 18","Il simbolo Evangelizo, nei quattro colori"],
+["opere","Nome dell'opera 19","Uomo Vitruviano"],["opere","Descrizione breve opera 19","Omaggio a Leonardo da Vinci"],
+["opere","Nome dell'opera 20","Teatro dell'Opera"],["opere","Descrizione breve opera 20","La sala, il coro, la scena"],
+["opere","Nome dell'opera 21","Tramonto sul mare"],["opere","Descrizione breve opera 21","Palme e luce del Tirreno"],
+["opere","Nome dell'opera 22","La Nuvola"],["opere","Descrizione breve opera 22","Uno studio di cielo"],
+["opere","Nome dell'opera 23","Tomba dei Leopardi"],["opere","Descrizione breve opera 23","Tarquinia etrusca · fonte di ispirazione"],
+["opere","Nome dell'opera 24","Il logo con la pellicola"],["opere","Descrizione breve opera 24","Le opere nei fotogrammi, attorno allo stemma"],
+["opere","Nome dell'opera 25","Cavalli alati in bianco e nero"],["opere","Descrizione breve opera 25","Il primo disegno del logo"],
+["contatti","Titolo della pagina Contatti","Contatti"],
+["contatti","Frase sopra i contatti","Studio D'Arte Max · Massimiliano · Tarquinia. Per commissioni, opere e informazioni:"],
+["contatti","Telefono","Telefono +39 377 663 2269"],
+["contatti","WhatsApp","WhatsApp +39 377 663 2269"],
+["contatti","Email","Email studioartemax@gmail.com"],
+["contatti","Titolo «Gli altri siti dello studio»","Gli altri siti dello studio"],
+["contatti","Testo sugli altri siti","Lo Studio D'Arte Max è anche su Flazio, Google Sites e Wix, con altre opere e aggiornamenti."],
+["contatti","Titolo della parte donazioni","Sostieni lo studio"],
+["contatti","Testo sulle donazioni","Le donazioni aiutano Massimiliano a comprare materiali, tele e colori e a portare avanti i lavori dello studio. Ogni contributo, anche piccolo, è un incoraggiamento a continuare."],
+["contatti","Scritta «Importi suggeriti»","Importi suggeriti:"],
+["contatti","Frase sull'importo libero","Scegli tu l'importo quando completi la donazione su PayPal, dopo aver inquadrato il codice QR qui accanto."],
+["contatti","Scritta sotto il codice QR PayPal","Inquadra il codice con il telefono per donare con PayPal"],
+["contatti","Pulsante «Dona con PayPal»","Dona con PayPal"]
+];
+var KEY="editor-visivo-studio-darte-max-v1";
+var saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+function cur(i){return (i in saved)?saved[i]:(B[i][3]!==undefined?B[i][3]:B[i][2])}
+function changedIdx(){var r=[];for(var i=0;i<B.length;i++)if(cur(i)!==B[i][2])r.push(i);return r}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+var page="home";
+function render(){
+  var h="";
+  for(var i=0;i<B.length;i++){if(B[i][0]!==page)continue;
+    var v=cur(i),rows=Math.min(6,Math.max(1,Math.ceil(v.length/34)));
+    h+='<div class="blk'+(v!==B[i][2]?" changed":"")+'" id="blk'+i+'"><label>'+esc(B[i][1])+'</label>'
+      +'<textarea data-i="'+i+'" rows="'+rows+'">'+esc(v)+'</textarea>'
+      +'<div class="tag">✏️ Modificato, da pubblicare</div>'
+      +'<button class="reset" type="button" data-r="'+i+'">Rimetti l\'originale</button></div>';
+  }
+  document.getElementById("list").innerHTML=h;
+  var tas=document.querySelectorAll("textarea");
+  for(var j=0;j<tas.length;j++)tas[j].addEventListener("input",function(){
+    saved[this.getAttribute("data-i")]=this.value;
+    try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
+    var i=this.getAttribute("data-i");
+    document.getElementById("blk"+i).className="blk"+(this.value!==B[i][2]?" changed":"");
+    count();
+  });
+  var rs=document.querySelectorAll("[data-r]");
+  for(var k=0;k<rs.length;k++)rs[k].addEventListener("click",function(){
+    var i=this.getAttribute("data-r");saved[i]=B[i][2];
+    try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
+    render();count();
+  });
+}
+function count(){var n=changedIdx().length;
+  document.getElementById("count").textContent=n?(n+" modific"+(n===1?"a":"he")+" da pubblicare"):"Nessuna modifica";}
+document.getElementById("tabs").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;page=b.getAttribute("data-p");
+  var bs=this.querySelectorAll("button");for(var i=0;i<bs.length;i++)bs[i].className=bs[i]===b?"on":"";
+  render();window.scrollTo(0,0);
+});
+document.getElementById("publish").addEventListener("click",function(){
+  var idx=changedIdx();
+  if(!idx.length){alert("Ciccio, non hai cambiato nessun testo: scrivi prima una modifica.");return;}
+  var lines=["Ciao Ciccio, pubblica queste modifiche ai testi del sito ("+idx.length+"):"];
+  for(var j=0;j<idx.length;j++){var i=idx[j];
+    lines.push("","• "+B[i][1]+" ("+B[i][0]+")","Prima: «"+B[i][2]+"»","Ora: «"+cur(i)+"»");}
+  window.open("https://wa.me/393776632269?text="+encodeURIComponent(lines.join("\n")),"_blank");
+});
+document.getElementById("lockbtn").addEventListener("click",function(){location.reload()});
+var entered="";
+var pad=document.getElementById("pad");
+["1","2","3","4","5","6","7","8","9","C","0","⌫"].forEach(function(d){
+  var b=document.createElement("button");b.type="button";b.textContent=d;
+  b.addEventListener("click",function(){
+    if(d==="C")entered="";else if(d==="⌫")entered=entered.slice(0,-1);
+    else if(entered.length<4)entered+=d;
+    document.getElementById("dots").textContent="●".repeat(entered.length)+"○".repeat(4-entered.length);
+    document.getElementById("lockmsg").textContent="";
+    if(entered.length===4){
+      if(entered===PIN){
+        document.getElementById("lock").hidden=true;
+        document.getElementById("app").hidden=false;
+        document.getElementById("bar").hidden=false;
+        render();count();
+      }else{
+        document.getElementById("lockmsg").textContent="PIN sbagliato, riprova ciccio";
+        entered="";document.getElementById("dots").textContent="○○○○";
+      }
+    }
+  });
+  pad.appendChild(b);
+});
+</script>
+</body>
+</html>
