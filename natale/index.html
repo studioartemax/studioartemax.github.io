@@ -48,17 +48,24 @@
         box-shadow: 0 14px 44px rgba(0,0,0,.55), 0 0 0 5px rgba(16,23,63,.65), 0 0 34px rgba(255,196,86,.22);
         object-fit: contain;
       }
-      /* Tre link piccoli con icona e nome: tre righe in basso, una per sito */
+      /* Tre link grandi con icona e nome: tre righe in basso, una per sito.
+         Si aprono nella stessa finestra (niente _blank, che nel browser
+         interno dell'app sul telefonino può non partire) e stanno sopra
+         tutto, ben toccabili: niente li copre. */
       .link-siti {
         flex: 0 0 auto;
+        position: relative; z-index: 5;
         display: flex; flex-direction: column; justify-content: center; align-items: center;
-        gap: 7px;
+        gap: 9px;
         width: 100%;
       }
       .link-siti a {
-        display: flex; flex-direction: row; align-items: center; gap: 11px;
-        width: 248px; max-width: 86vw; min-height: 46px;
-        padding: 5px 16px 5px 7px;
+        display: flex; flex-direction: row; align-items: center; gap: 13px;
+        width: 330px; max-width: 92vw; min-height: 60px;
+        padding: 7px 20px 7px 9px;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-user-select: none; user-select: none;
         text-decoration: none; color: #fff3d6;
         background: rgba(255,255,255,.08);
         border: 1px solid rgba(232,190,92,.45);
@@ -87,14 +94,14 @@
       .link-siti a:active { transform: scale(.97); }
       .link-siti .nome {
         font-family: Verdana, Geneva, sans-serif;
-        font-size: 17px; font-weight: 700; letter-spacing: .02em;
+        font-size: 20px; font-weight: 700; letter-spacing: .02em;
         text-shadow: 0 1px 4px rgba(0,0,0,.7);
         white-space: nowrap;
       }
-      .link-siti .freccia { margin-left: auto; font-size: 16px; color: #f6c453; }
+      .link-siti .freccia { margin-left: auto; font-size: 26px; line-height: 1; color: #f6c453; }
       .icona {
         flex: 0 0 auto;
-        width: 36px; height: 36px; border-radius: 10px;
+        width: 44px; height: 44px; border-radius: 12px;
         display: flex; align-items: center; justify-content: center;
         box-shadow: 0 5px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
         border: 1px solid rgba(255,255,255,.35);
@@ -105,7 +112,7 @@
       .icona-wix { background: linear-gradient(145deg, #2b2b30, #000); color: #fff; }
       .icona-sites { background: linear-gradient(145deg, #8b5cf6, #6d28d9); color: #fff; }
       .icona svg { display: block; }
-      .icona .wix-testo { font-size: 11px; font-weight: 900; font-style: italic; letter-spacing: .04em; }
+      .icona .wix-testo { font-size: 13px; font-weight: 900; font-style: italic; letter-spacing: .04em; }
 
       @media (prefers-reduced-motion: reduce) {
         .link-siti a { transition: none; animation: none; }
@@ -113,9 +120,10 @@
       /* Schermi bassi / telefono piccolo: tutto resta in una schermata */
       @media (max-height: 640px) {
         main { gap: 7px; padding-top: 7px; padding-bottom: 9px; }
-        .icona { width: 32px; height: 32px; border-radius: 9px; }
-        .link-siti { gap: 5px; }
-        .link-siti a { min-height: 42px; }
+        .icona { width: 38px; height: 38px; border-radius: 10px; }
+        .link-siti { gap: 6px; }
+        .link-siti a { min-height: 52px; }
+        .link-siti .nome { font-size: 18px; }
       }
       /* Telefono girato di lato: meglio scorrere un poco che schiacciare tutto */
       @media (max-height: 480px) {
@@ -133,29 +141,29 @@
       </div>
 
       <nav class="link-siti" aria-label="I siti di Massimiliano">
-        <a href="https://studiodartemax.flazio.com/" target="_blank" rel="noopener noreferrer" aria-label="Apri il sito Flazio di STUDIO D'ARTE MAX (nuova finestra)">
+        <a href="https://studiodartemax.flazio.com/" aria-label="Apri il sito Flazio di STUDIO D'ARTE MAX">
           <span class="icona icona-flazio" aria-hidden="true">
-            <svg width="23" height="23" viewBox="0 0 30 30" role="img" aria-hidden="true">
+            <svg width="27" height="27" viewBox="0 0 30 30" role="img" aria-hidden="true">
               <path d="M9 26 V5 h13 v4.6 H14.6 v4.2 h6.4 v4.4 h-6.4 V26 Z" fill="#ffffff"/>
               <circle cx="23.5" cy="23.5" r="3.2" fill="#ffe2a0"/>
             </svg>
           </span>
-          <span class="nome">Flazio</span><span class="freccia" aria-hidden="true">↗</span>
+          <span class="nome">Flazio</span><span class="freccia" aria-hidden="true">›</span>
         </a>
-        <a href="https://maxitaliano.wixsite.com/studioartemax" target="_blank" rel="noopener noreferrer" aria-label="Apri il sito Wix di STUDIO D'ARTE MAX (nuova finestra)">
+        <a href="https://maxitaliano.wixsite.com/studioartemax" aria-label="Apri il sito Wix di STUDIO D'ARTE MAX">
           <span class="icona icona-wix" aria-hidden="true"><span class="wix-testo">WIX</span></span>
-          <span class="nome">Wix</span><span class="freccia" aria-hidden="true">↗</span>
+          <span class="nome">Wix</span><span class="freccia" aria-hidden="true">›</span>
         </a>
-        <a href="https://sites.google.com/view/studiodartemax/home" target="_blank" rel="noopener noreferrer" aria-label="Apri il sito Google Sites di STUDIO D'ARTE MAX (nuova finestra)">
+        <a href="https://sites.google.com/view/studiodartemax/home" aria-label="Apri il sito Google Sites di STUDIO D'ARTE MAX">
           <span class="icona icona-sites" aria-hidden="true">
-            <svg width="23" height="23" viewBox="0 0 30 30" aria-hidden="true">
+            <svg width="27" height="27" viewBox="0 0 30 30" aria-hidden="true">
               <path d="M8 3 h10 l6 6 v18 a1.5 1.5 0 0 1 -1.5 1.5 h-14.5 A1.5 1.5 0 0 1 6.5 27 V4.5 A1.5 1.5 0 0 1 8 3 Z" fill="#ffffff" opacity=".96"/>
               <path d="M18 3 l6 6 h-6 Z" fill="#c4b5fd"/>
               <rect x="10" y="14" width="10" height="2.4" rx="1.2" fill="#7c3aed"/>
               <rect x="10" y="19" width="7" height="2.4" rx="1.2" fill="#a78bfa"/>
             </svg>
           </span>
-          <span class="nome">Google Sites</span><span class="freccia" aria-hidden="true">↗</span>
+          <span class="nome">Google Sites</span><span class="freccia" aria-hidden="true">›</span>
         </a>
       </nav>
 
